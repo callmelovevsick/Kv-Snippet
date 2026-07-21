@@ -1,0 +1,126 @@
+*kv-snippet.txt*   Project templates, snippets, and hot reload for Neovim
+
+==============================================================================
+CONTENTS                                                *kv-snippet-contents*
+
+    1. Introduction ........... |kv-snippet-introduction|
+    2. Installation ............ |kv-snippet-installation|
+    3. Configuration ........... |kv-snippet-configuration|
+    4. Template files ........... |kv-snippet-templates|
+    5. Placeholders ............. |kv-snippet-placeholders|
+    6. Commands .................. |kv-snippet-commands|
+    7. Lua API .................... |kv-snippet-api|
+    8. Hot reload .................. |kv-snippet-hot-reload|
+    9. Health .......................|kv-snippet-health|
+
+==============================================================================
+1. Introduction                                     *kv-snippet-introduction*
+
+kv-snippet combines project templates, snippet expansion, workspace
+templates, and hot reload in a single pure Lua plugin for Neovim 0.10+.
+Every template is a plain Lua file that returns a table; there is no JSON,
+YAML, or custom DSL involved.
+
+==============================================================================
+2. Installation                                     *kv-snippet-installation*
+
+Using lazy.nvim: >lua
+    {
+        "lovevsick/kv-snippet",
+        config = function()
+            require("kv-snippet").setup()
+        end,
+    }
+<
+==============================================================================
+3. Configuration                                   *kv-snippet-configuration*
+
+`require("kv-snippet").setup(opts)` merges `opts` over these defaults: >lua
+    {
+        user_dir = vim.fn.stdpath("config") .. "/kv-snippet/templates",
+        workspace_dirname = ".kv-snippet",
+        auto_insert = true,
+        hot_reload = true,
+        keymaps = {
+            expand = "<Tab>",
+            jump_prev = "<S-Tab>",
+        },
+    }
+<
+==============================================================================
+4. Template files                                       *kv-snippet-templates*
+
+A template file is any `.lua` file that returns a table with these fields:
+
+    auto      list of glob patterns that trigger automatic insertion into
+              a new, empty file whose name matches
+    command   list of words that expand the template when typed followed
+              by <Tab>
+    body      the snippet body, written as a Lua string
+
+Templates are looked up in three tiers, highest priority first:
+
+    1. workspace   `<cwd>/.kv-snippet/*.lua`
+    2. user        `stdpath("config")/kv-snippet/templates/*.lua`
+    3. built-in    bundled with the plugin
+
+Templates registered at runtime with |kv-snippet-api| take priority over
+all three tiers.
+
+==============================================================================
+5. Placeholders                                       *kv-snippet-placeholders*
+
+Snippet bodies support LSP-style tabstops:
+
+    ${0}                final cursor position
+    ${1}, ${2}, ...      ordered tabstops, reached with <Tab> and <S-Tab>
+    ${1:text}            a tabstop with default text
+    ${1|a,b,c|}          a choice node, offered through |vim.ui.select()|
+
+Tabstops that share the same index are mirrors: editing one updates every
+other occurrence of that index when you move to the next tabstop.
+
+==============================================================================
+6. Commands                                               *kv-snippet-commands*
+
+:Kv {name}                                                            *:Kv*
+    Create or open the user template file for {name}, generating a
+    default template if one does not exist yet.
+
+:KvReload                                                        *:KvReload*
+    Reload templates from the workspace, user, and built-in tiers.
+
+:KvList                                                            *:KvList*
+    List every loaded template with its source tier.
+
+:KvInfo                                                            *:KvInfo*
+    Show the active configuration and template count.
+
+:KvHealth                                                        *:KvHealth*
+    Run |:checkhealth| for kv-snippet.
+
+==============================================================================
+7. Lua API                                                     *kv-snippet-api*
+
+`require("kv-snippet").register(opts)` registers a template at runtime,
+above every other tier: >lua
+    require("kv-snippet").register({
+        auto = { "*.go" },
+        command = { "go" },
+        body = [[...]],
+    })
+<
+==============================================================================
+8. Hot reload                                              *kv-snippet-hot-reload*
+
+When `hot_reload` is enabled, kv-snippet watches the user and workspace
+template directories with libuv and reloads automatically whenever a
+template file changes.
+
+==============================================================================
+9. Health                                                      *kv-snippet-health*
+
+Run `:checkhealth kv-snippet` or `:KvHealth` to verify the Neovim version,
+libuv availability, and the user template directory.
+
+vim:tw=78:ts=8:ft=help:norl:
